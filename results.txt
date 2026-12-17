@@ -1,0 +1,364 @@
+
+(.venv) oksana@Mac nosql_1-1 % /Users/oksana/Documents/course_NoSQLVectorDB/OksanaIashc
+huk_nosql_1/nosql_1-1/.venv/bin/python /Users/oksana/Documents/course_NoSQLVectorDB/Oks
+anaIashchuk_nosql_1/nosql_1-1/scripts/01_load_data.py
+Завантажуємо114000 треків...
+100%|████████████████████████████████████████████████| 114/114 [06:59<00:00,  3.68s/it]
+Завантажено документів:113999
+Приклад документа:
+{'_id': ObjectId('6b241b01c4d671cc3736e8c6'), 'Unnamed: 0': 0, 'track_id': '5SuOikwiRyPMVoIQDJUgSV', 'artists': 'Gen Hoshino', 'album_name': 'Comedy', 'track_name': 'Comedy', 'popularity': 73, 'duration_ms': 230666, 'explicit': False, 'danceability': 0.676, 'energy': 0.461, 'key': 1, 'loudness': -6.746, 'mode': 0, 'speechiness': 0.143, 'acousticness': 0.0322, 'instrumentalness': 1.01e-06, 'liveness': 0.358, 'valence': 0.715, 'tempo': 87.917, 'time_signature': 4, 'track_genre': 'acoustic'}
+(.venv) oksana@Mac nosql_1-1 % mongosh "mongodb+srv://cluster0.zavfrhx.mongodb.net/" --apiVersion 1 --username pkuzmenkoapple_db_user
+Enter password: ****************
+Current Mongosh Log ID: 6b242166b7ff65ad171e06c2
+Connecting to:          mongodb+srv://<credentials>@cluster0.zavfrhx.mongodb.net/?appName=mongosh+2.14.4
+Using MongoDB:          8.0.40-patch-1d3ae863dea (API Version 1)
+Using Mongosh:          2.14.4
+
+For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
+
+
+To help improve our products, pseudo-anonymous usage data is collected from interactive and agentic sessions only, and sent to MongoDB periodically (https://www.mongodb.com/legal/privacy-policy).
+You can opt-out by running the disableTelemetry() command.
+
+Atlas atlas-14ma5g-shard-0 [primary] test> use spotify
+| load("scripts/02_transform.js")
+switched to db spotify
+Atlas atlas-14ma5g-shard-0 [primary] spotify> db.tracks_raw.countDocuments({})
+113999
+Atlas atlas-14ma5g-shard-0 [primary] spotify> load("scripts/02_transform.js")
+Трансформацію завершено.
+Документів у tracks: 113999
+Приклад документа:
+{
+  _id: ObjectId('6b242246744d6113e550fc22'),
+  track_id: '5SuOikwiRyPMVoIQDJUgSV',
+  album_name: 'Comedy',
+  track_name: 'Comedy',
+  popularity: 73,
+  duration_ms: 230666,
+  explicit: false,
+  track_genre: 'acoustic',
+  artists: [
+    'Gen Hoshino'
+  ],
+  audio_features: {
+    danceability: 0.676,
+    energy: 0.461,
+    loudness: -6.746,
+    speechiness: 0.143,
+    acousticness: 0.0322,
+    instrumentalness: 0.00000101,
+    liveness: 0.358,
+    valence: 0.715,
+    tempo: 87.917,
+    key: 1,
+    mode: 0,
+    time_signature: 4
+  },
+  duration_sec: 230.7,
+  popularity_tier: 'high'
+}
+true
+Atlas atlas-14ma5g-shard-0 [primary] spotify> load("queries/part2_queries.js")
+
+.....
+{
+  track_name: 'Fan Whir',
+  explicit: false,
+  artists: [
+    'White Noise for Babies',
+    'Natural White Noise for Babies',
+    'White Noise Baby Sleep',
+    'White Noise Nature Sounds Baby Sleep'
+  ],
+  audio_features: {
+    loudness: -34.66,
+    speechiness: 0.0554,
+    instrumentalness: 1
+  }
+}
+{
+  track_name: 'Large Industrial Air Conditioner',
+  explicit: false,
+  artists: [
+    'Sleep Baby Sleep',
+    'Baby Sleep Through the Night',
+    'Sweet Baby Sleep Baby'
+  ],
+  audio_features: {
+    loudness: -26.085,
+    speechiness: 0.0838,
+    instrumentalness: 1
+  }
+}
+{
+  track_name: 'Pink Noise For Sleep 8',
+  explicit: false,
+  artists: [
+    'Granular'
+  ],
+  audio_features: {
+    loudness: -27.093,
+    speechiness: 0.0992,
+    instrumentalness: 1
+  }
+}
+true
+Atlas atlas-14ma5g-shard-0 [primary] spotify> load("queries/part3_indexes.js")
+
+1а. Повне сканування колекції
+{
+  winningPlan: {
+    isCached: false,
+    stage: 'SORT',
+    sortPattern: {
+      popularity: -1
+    },
+    memLimit: 33554432,
+    type: 'simple',
+    inputStage: {
+      stage: 'COLLSCAN',
+      filter: {
+        '$and': [
+          {
+            track_genre: {
+              '$eq': 'pop'
+            }
+          },
+          {
+            'audio_features.danceability': {
+              '$gte': 0.7
+            }
+          }
+        ]
+      },
+      direction: 'forward'
+    }
+  },
+  nReturned: 354,
+  totalDocsExamined: 113999,
+  totalKeysExamined: 0,
+  executionTimeMillis: 118
+}
+
+1б. План, який MongoDB обрала після створення індексу
+{
+  winningPlan: {
+    isCached: false,
+    stage: 'FETCH',
+    inputStage: {
+      stage: 'IXSCAN',
+      keyPattern: {
+        track_genre: 1,
+        popularity: -1,
+        'audio_features.danceability': 1
+      },
+      indexName: 'genre_popularity_danceability',
+      isMultiKey: false,
+      multiKeyPaths: {
+        track_genre: [],
+        popularity: [],
+        'audio_features.danceability': []
+      },
+      isUnique: false,
+      isSparse: false,
+      isPartial: false,
+      indexVersion: 2,
+      direction: 'forward',
+      indexBounds: {
+        track_genre: [
+          '["pop", "pop"]'
+        ],
+        popularity: [
+          '[MaxKey, MinKey]'
+        ],
+        'audio_features.danceability': [
+          '[0.7, inf.0]'
+        ]
+      }
+    }
+  },
+  nReturned: 354,
+  totalDocsExamined: 354,
+  totalKeysExamined: 412,
+  executionTimeMillis: 1
+}
+
+2а. План, який MongoDB обрала для пошуку музики
+{
+  winningPlan: {
+    isCached: false,
+    stage: 'FETCH',
+    inputStage: {
+      stage: 'IXSCAN',
+      keyPattern: {
+        explicit: 1,
+        'audio_features.instrumentalness': 1,
+        'audio_features.speechiness': 1
+      },
+      indexName: 'explicit_instrumentalness_speechiness',
+      isMultiKey: false,
+      multiKeyPaths: {
+        explicit: [],
+        'audio_features.instrumentalness': [],
+        'audio_features.speechiness': []
+      },
+      isUnique: false,
+      isSparse: false,
+      isPartial: false,
+      indexVersion: 2,
+      direction: 'forward',
+      indexBounds: {
+        explicit: [
+          '[false, false]'
+        ],
+        'audio_features.instrumentalness': [
+          '(0.5, inf.0]'
+        ],
+        'audio_features.speechiness': [
+          '[-inf.0, 0.1)'
+        ]
+      }
+    }
+  },
+  nReturned: 16141,
+  totalDocsExamined: 16141,
+  totalKeysExamined: 16602,
+  executionTimeMillis: 39
+}
+
+2б. Той самий запит із примусовим використанням індексу
+{
+  winningPlan: {
+    isCached: false,
+    stage: 'FETCH',
+    inputStage: {
+      stage: 'IXSCAN',
+      keyPattern: {
+        explicit: 1,
+        'audio_features.instrumentalness': 1,
+        'audio_features.speechiness': 1
+      },
+      indexName: 'explicit_instrumentalness_speechiness',
+      isMultiKey: false,
+      multiKeyPaths: {
+        explicit: [],
+        'audio_features.instrumentalness': [],
+        'audio_features.speechiness': []
+      },
+      isUnique: false,
+      isSparse: false,
+      isPartial: false,
+      indexVersion: 2,
+      direction: 'forward',
+      indexBounds: {
+        explicit: [
+          '[false, false]'
+        ],
+        'audio_features.instrumentalness': [
+          '(0.5, inf.0]'
+        ],
+        'audio_features.speechiness': [
+          '[-inf.0, 0.1)'
+        ]
+      }
+    }
+  },
+  nReturned: 16141,
+  totalDocsExamined: 16141,
+  totalKeysExamined: 16602,
+  executionTimeMillis: 34
+}
+
+3а. Запит повертає повні документи
+{
+  winningPlan: {
+    isCached: false,
+    stage: 'FETCH',
+    inputStage: {
+      stage: 'IXSCAN',
+      keyPattern: {
+        track_genre: 1,
+        popularity: -1,
+        'audio_features.danceability': 1
+      },
+      indexName: 'genre_popularity_danceability',
+      isMultiKey: false,
+      multiKeyPaths: {
+        track_genre: [],
+        popularity: [],
+        'audio_features.danceability': []
+      },
+      isUnique: false,
+      isSparse: false,
+      isPartial: false,
+      indexVersion: 2,
+      direction: 'forward',
+      indexBounds: {
+        track_genre: [
+          '["pop", "pop"]'
+        ],
+        popularity: [
+          '[inf.0, 70]'
+        ],
+        'audio_features.danceability': [
+          '[MinKey, MaxKey]'
+        ]
+      }
+    }
+  },
+  nReturned: 317,
+  totalDocsExamined: 317,
+  totalKeysExamined: 317,
+  executionTimeMillis: 0
+}
+
+3б. Запит повертає тільки поля з індексу
+{
+  winningPlan: {
+    isCached: false,
+    stage: 'PROJECTION_COVERED',
+    transformBy: {
+      _id: 0,
+      track_genre: 1,
+      popularity: 1
+    },
+    inputStage: {
+      stage: 'IXSCAN',
+      keyPattern: {
+        track_genre: 1,
+        popularity: -1,
+        'audio_features.danceability': 1
+      },
+      indexName: 'genre_popularity_danceability',
+      isMultiKey: false,
+      multiKeyPaths: {
+        track_genre: [],
+        popularity: [],
+        'audio_features.danceability': []
+      },
+      isUnique: false,
+      isSparse: false,
+      isPartial: false,
+      indexVersion: 2,
+      direction: 'forward',
+      indexBounds: {
+        track_genre: [
+          '["pop", "pop"]'
+        ],
+        popularity: [
+          '[inf.0, 70]'
+        ],
+        'audio_features.danceability': [
+          '[MinKey, MaxKey]'
+        ]
+      }
+    }
+  },
+  nReturned: 317,
+  totalDocsExamined: 0,
+  totalKeysExamined: 317,
+  executionTimeMillis: 0
+}
+true
+Atlas atlas-14ma5g-shard-0 [primary] spotify> 
